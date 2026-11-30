@@ -27,6 +27,7 @@ import { tractionGradesReport } from "./traction-grades.js";
 import { oldToNewData } from "./dot-old-to-new.js";
 import { acrossBrandsData } from "./utqg-across-brands.js";
 import { temperatureGradesData } from "./temperature-grades.js";
+import { lowTreadwearData } from "./low-treadwear.js";
 import { treadwearNumbersReport } from "./treadwear-numbers.js";
 import { treadwearTractionReport } from "./treadwear-vs-traction.js";
 import { utqgExemptReport } from "./utqg-exempt.js";
@@ -226,7 +227,10 @@ function guideRecord(path, ctx) {
     case "/guides/traction-grades/":
       return cloneData(tractionGradesReport(ratings, catalog));
     case "/guides/treadwear-numbers/":
-      return cloneData(treadwearNumbersReport(ratings, catalog));
+      return {
+        report: cloneData(treadwearNumbersReport(ratings, catalog)),
+        low: lowTreadwearData(catalog),
+      };
     case "/guides/treadwear-vs-traction/":
       return cloneData(treadwearTractionReport(ratings, catalog));
     case "/guides/treadwear-varies-by-size/":

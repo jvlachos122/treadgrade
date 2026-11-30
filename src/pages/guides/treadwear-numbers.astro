@@ -5,6 +5,41 @@ import SourceLine from "../../components/SourceLine.astro";
 import { sourceEntries } from "../../lib/answers.js";
 import { catalog, ratingRows } from "../../lib/catalog.js";
 import { formatNumber, percent } from "../../lib/format.js";
+import {
+  CMT_NOTE_QUOTE,
+  COURSE_MONITORING_QUOTE,
+  ECFR_RETRIEVED,
+  ECFR_TREADWEAR_URL,
+  FIGURE_2_TREADWEAR,
+  HIGHEST_TREADWEAR_PATH,
+  KNOWN_ERRORS_INVALID_HREF,
+  LOW_TREADWEAR_HEADING,
+  LOW_TREADWEAR_ID,
+  METHODOLOGY_PATH,
+  RATINGS_PATH,
+  ROUND_OFF_QUOTE,
+  TEMPERATURE_GRADES_HREF,
+  TIRE_REVIEW_LOW_QUOTE,
+  TIRE_REVIEW_URL,
+  TRACTION_GRADES_PATH,
+  TREADWEAR_GRADE_RULE,
+  TREADWEAR_VS_TRACTION_PATH,
+  UTQG_GRADES_PATH,
+  ecfrRetrievedLabel,
+  exactGradeHref,
+  lowTreadwearAnswer,
+  lowTreadwearCountRows,
+  lowTreadwearCountsCaption,
+  lowTreadwearCountsParagraph,
+  lowTreadwearFaqs,
+  lowTreadwearLinesCaption,
+  lowTreadwearLinesIntro,
+  lowTreadwearQualityNote,
+  lowTreadwearReport,
+  lowTreadwearScopeNote,
+  tireReviewPublishedLabel,
+  withLowTreadwearFaqs,
+} from "../../lib/low-treadwear.js";
 import { ratingsTableHref } from "../../lib/ratings-table.js";
 import { SIZE_VARIANCE_PATH } from "../../lib/size-variance.js";
 import { clampText } from "../../lib/text.js";
@@ -28,10 +63,16 @@ import {
 } from "../../lib/treadwear-numbers.js";
 
 const report = treadwearNumbersReport(ratingRows, catalog);
+const low = lowTreadwearReport(catalog);
 const answers = treadwearNumbersAnswer(report);
 const faqs = treadwearNumbersFaqs(report);
+const lowAnswers = lowTreadwearAnswer();
+const lowFaqs = lowTreadwearFaqs(low);
+const lowCounts = lowTreadwearCountRows(low);
 const description = clampText(answers.join(" "));
-const jsonLd = treadwearNumbersJsonLd(report);
+const jsonLd = withLowTreadwearFaqs(treadwearNumbersJsonLd(report), low);
+const lowRetrieved = ecfrRetrievedLabel(ECFR_RETRIEVED);
+const tireReviewDate = tireReviewPublishedLabel();
 const droppedNote = duplicateParagraph(report);
 const zeros = zeroParagraph(report);
 const missing = missingParagraph(report);
@@ -168,6 +209,7 @@ const crumbs = [
       <a href="/ratings/">All UTQG grades</a>
       · <a href={ratingsTableHref({ wearMin: "500", wearMax: "599" })}>Open treadwear 500–599 in the table</a>
       · <a href="/lists/highest-treadwear/">Highest treadwear grades NHTSA lists</a>
+      · <a href={`#${LOW_TREADWEAR_ID}`}>{LOW_TREADWEAR_HEADING}</a>
       · <a href="/lists/long-treadwear-high-traction/">Treadwear of 700 or above with traction A or AA and temperature A</a>
       · <a href="/compare/">Compare tire lines</a>
       · <a href="/guides/utqg-grades/">What UTQG grades mean</a>
@@ -176,6 +218,117 @@ const crumbs = [
       · <a href="/guides/no-utqg-rating/">Why a tire may have no UTQG rating</a>
       · <a href="/methodology/">Data sources</a>
     </p>
+
+    <h2 id={LOW_TREADWEAR_ID}>{LOW_TREADWEAR_HEADING}</h2>
+    {lowAnswers.map((sentence) => <p>{sentence}</p>)}
+    <p>
+      Paragraph (d)(2)(i), Figure 2, paragraph (e)(2)(ii), the note to paragraph (e)(2)(ix)(C), and paragraph (e)(2)(ix)(F) of
+      <a href={ECFR_TREADWEAR_URL}>49 CFR 575.104</a>
+      (eCFR, retrieved {lowRetrieved}).
+    </p>
+    <blockquote class="quote">
+      <p>{TREADWEAR_GRADE_RULE}</p>
+    </blockquote>
+    <blockquote class="quote">
+      <p>{FIGURE_2_TREADWEAR}</p>
+    </blockquote>
+    <blockquote class="quote">
+      <p>{COURSE_MONITORING_QUOTE}</p>
+      <p>{CMT_NOTE_QUOTE}</p>
+      <p>{ROUND_OFF_QUOTE}</p>
+    </blockquote>
+    <p>{lowTreadwearScopeNote()}</p>
+    <p>{lowTreadwearCountsParagraph(low)}</p>
+    <div class="table-wrap">
+      <table>
+        <caption>{lowTreadwearCountsCaption(low)}</caption>
+        <thead>
+          <tr>
+            <th scope="col">What NHTSA lists</th>
+            <th scope="col">Grade rows</th>
+            <th scope="col">Tire lines</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            lowCounts.map(([label, rows, lines]) => (
+              <tr>
+                <td>{label}</td>
+                <td class="num">{formatNumber(rows)}</td>
+                <td class="num">{formatNumber(lines)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p id="low-treadwear-data-quality">
+      {lowTreadwearQualityNote(low)}
+      <a href={KNOWN_ERRORS_INVALID_HREF}>Values outside the usual grades</a>.
+    </p>
+    <p>{lowTreadwearLinesIntro(low)}</p>
+    {
+      low.lines.length ? (
+        <div class="table-wrap">
+          <table>
+            <caption>{lowTreadwearLinesCaption(low)}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Tire line</th>
+                <th scope="col">Lowest usable treadwear</th>
+                <th scope="col">Grade rows at that treadwear</th>
+                <th scope="col">Usable treadwear on the line</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                low.lines.map((line) => (
+                  <tr>
+                    <td>
+                      <a href={line.url}>
+                        {line.brand} {line.line}
+                      </a>
+                    </td>
+                    <td class="num">{line.min}</td>
+                    <td class="num">{formatNumber(line.atMin)}</td>
+                    <td class="num">{line.span}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      ) : null
+    }
+    <p>
+      Tire Review (Rich Ashley, {tireReviewDate}) says:
+    </p>
+    <blockquote class="quote">
+      <p>{TIRE_REVIEW_LOW_QUOTE}</p>
+    </blockquote>
+    <p>
+      Source: <a href={TIRE_REVIEW_URL}>UTQG Ratings Unfurled</a>.
+    </p>
+    <p>
+      <a href={low.ratings200}>Open this list in the table: usable treadwear of {low.maxGrade} or below</a>
+      · <a href={low.ratings100}>Open this list in the table: usable treadwear of {low.tightGrade} or below</a>
+      · <a href={exactGradeHref(low.exampleGrade)}>Open this list in the table: usable treadwear {low.exampleGrade}</a>
+      · <a href={HIGHEST_TREADWEAR_PATH}>Highest treadwear grades NHTSA lists</a>
+      · <a href={UTQG_GRADES_PATH}>What UTQG grades mean</a>
+      · <a href={TEMPERATURE_GRADES_HREF}>Temperature grades A, B, and C</a>
+      · <a href={TRACTION_GRADES_PATH}>Traction grades AA, A, B, and C</a>
+      · <a href={TREADWEAR_VS_TRACTION_PATH}>Treadwear next to traction and temperature</a>
+      · <a href={RATINGS_PATH}>All UTQG grades</a>
+      · <a href={METHODOLOGY_PATH}>How the file is read</a>
+    </p>
+    {
+      lowFaqs.map((item) => (
+        <>
+          <h3>{item.name}</h3>
+          <p>{item.text}</p>
+        </>
+      ))
+    }
 
     <h2 id="examples">Selected grades</h2>
     <p>{examplesIntro(report)}</p>

@@ -7,6 +7,13 @@ import { catalog, ratingRows } from "../src/lib/catalog.js";
 import { BANNED_LONG_WORD, LONG_TREADWEAR_PATH, longTreadwearReport } from "../src/lib/long-treadwear.js";
 import { BANNED_RECALL_ADVICE, NHTSA_RECALLS_URL, RECALLS_PATH, TIN_LIMIT, USTMA_RECALL_LOOKUP_URL } from "../src/lib/recall-list.js";
 import { BANNED_GRADE_WORD, GRADE_VARIES_ID, SIZE_VARIANCE_PATH, lineSizeVariance } from "../src/lib/size-variance.js";
+import {
+  BANNED_LOW_WORD,
+  LOW_TREADWEAR_HEADING,
+  LOW_TREADWEAR_ID,
+  TEMPERATURE_GRADES_HREF,
+  lowTreadwearReport,
+} from "../src/lib/low-treadwear.js";
 import { BANNED_VERDICT, MILES_FORMULA, TREADWEAR_NUMBERS_PATH } from "../src/lib/treadwear-numbers.js";
 import {
   BANNED_VERDICT as BANNED_STUDY,
@@ -322,6 +329,30 @@ for (const file of files) {
     if (!html.includes('href="/guides/utqg-grades/"')) errors.push(`${rel}: missing UTQG guide link`);
     if (!html.includes(`href="${ACROSS_BRANDS_HREF}"`)) errors.push(`${rel}: missing across-brands link`);
     if (!html.includes(`href="${SIZE_VARIANCE_PATH}"`)) errors.push(`${rel}: missing size-variance link`);
+    const low = lowTreadwearReport(catalog);
+    if (!html.includes(`id="${LOW_TREADWEAR_ID}"`)) errors.push(`${rel}: missing low-treadwear anchor`);
+    if (!text.includes(LOW_TREADWEAR_HEADING)) errors.push(`${rel}: missing low-treadwear heading`);
+    if (!html.includes(`href="${TEMPERATURE_GRADES_HREF}"`)) errors.push(`${rel}: missing temperature-grades link`);
+    const start = html.indexOf(`id="${LOW_TREADWEAR_ID}"`);
+    const end = html.indexOf("<h2", start + 1);
+    const sectionHtml = start >= 0 && end > start ? html.slice(start, end) : "";
+    const authored = visibleText(sectionHtml.replace(/<tbody>[\s\S]*?<\/tbody>/g, " "));
+    const bannedLow = authored.match(BANNED_LOW_WORD);
+    if (bannedLow) errors.push(`${rel}: banned low-treadwear word ${bannedLow[0]}`);
+    const linesTable = [...html.matchAll(/<table\b[\s\S]*?<\/table>/g)]
+      .map((match) => match[0])
+      .find((table) => table.includes("lowest usable treadwear"));
+    if (!linesTable) errors.push(`${rel}: missing lowest-treadwear table`);
+    else {
+      const body = linesTable.match(/<tbody>([\s\S]*?)<\/tbody>/);
+      const rows = body ? [...body[1].matchAll(/<tr\b[\s\S]*?<\/tr>/g)] : [];
+      if (rows.length !== low.lines.length) errors.push(`${rel}: ${rows.length} low-treadwear rows`);
+      low.lines.forEach((line, index) => {
+        const rowHtml = rows[index]?.[0] || "";
+        if (!rowHtml.includes(`href="${line.url}"`)) errors.push(`${rel}: low row ${index} missing ${line.url}`);
+        if (!rowHtml.includes(`>${line.min}<`)) errors.push(`${rel}: low row ${index} treadwear ${line.min}`);
+      });
+    }
   }
   if (path === TIRE_AGE_PATH) {
     const text = visibleText(html);

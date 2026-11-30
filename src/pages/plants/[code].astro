@@ -7,10 +7,10 @@ import SourceLine from "../../components/SourceLine.astro";
 import { plantAnswer, sourceEntries } from "../../lib/answers.js";
 import { catalog } from "../../lib/catalog.js";
 import { formatNumber, formatUtcDate, formatVerified } from "../../lib/format.js";
+import { plantAgeCheckHref, plantLeafDescription, plantLeafTitle } from "../../lib/plant-page-copy.js";
 import { plantByCode, plantJsonLd } from "../../lib/plant-hubs.js";
 import { formatNameList, nhtsaCampaignUrl } from "../../lib/recalls.js";
 import { relatedPlants } from "../../lib/related-plants.js";
-import { clampText } from "../../lib/text.js";
 
 export function getStaticPaths() {
   return catalog.plants.map((plant) => ({ params: { code: plant.slug } }));
@@ -20,7 +20,9 @@ const plant = catalog.getPlant(Astro.params.code);
 const extra = plantByCode.get(plant.code);
 if (!extra) throw new Error(`Missing plant hub data ${plant.code}`);
 const answers = plantAnswer(plant);
-const description = clampText(answers.join(" "));
+const title = plantLeafTitle(plant);
+const description = plantLeafDescription(plant, extra.recalls.length);
+const ageHref = plantAgeCheckHref(plant.code);
 const sourceKinds = extra.recalls.length ? ["plants", "recalls"] : ["plants"];
 const jsonLd = plantJsonLd(plant, extra);
 const crumbs = [
@@ -38,7 +40,7 @@ const verified = formatVerified(catalog.meta.verifiedAt);
 ---
 
 <Base
-  title={`DOT plant code ${plant.code}`}
+  title={title}
   description={description}
   breadcrumbs={crumbs}
   jsonLd={jsonLd}
@@ -46,6 +48,9 @@ const verified = formatVerified(catalog.meta.verifiedAt);
   <div class="wrap">
     <h1>DOT plant code <span class="code">{plant.code}</span></h1>
     <Answer sentences={answers} />
+    <p class="plant-age-prompt">
+      <a href={ageHref}>Check this tire's age</a>.
+    </p>
     <SourceLine sources={sourceEntries(catalog.meta, sourceKinds)} />
     <PlantMiniDecoder code={plant.code} />
     <SourcedLine>
@@ -222,7 +227,7 @@ const verified = formatVerified(catalog.meta.verifiedAt);
       <a href="/guides/dot-code/">The full number</a> is the identification-number guide.
     </p>
     <p>
-      <a href={`/decoder/?tin=${plant.code}`}>Decode a code that starts with {plant.code}</a>
+      <a href={ageHref}>Decode a code that starts with {plant.code}</a>
       · <a href="/guides/tire-date-code/">How to read a tire date code</a>
       · <a href="/guides/dot-code/">How to read a DOT code</a>
       · <a href="/guides/tire-age/">Tire age</a>

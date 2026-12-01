@@ -32,6 +32,7 @@ import { treadwearNumbersReport } from "./treadwear-numbers.js";
 import { treadwearTractionReport } from "./treadwear-vs-traction.js";
 import { utqgExemptReport } from "./utqg-exempt.js";
 import { WHO_MAKES_CANDIDATES, buildWhoMakesPages } from "./who-makes.js";
+import { usPlantModel } from "./us-plants.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const VOLATILE_KEY = /verified|retrieved|asOf|dateModified|generated|today/i;
@@ -168,11 +169,18 @@ function guideRecord(path, ctx) {
       return ctx.brandIndex;
     case "/ratings/":
       return ratingsData(catalog.lines);
-    case "/plants/":
+    case "/plants/": {
+      const us = usPlantModel(catalog.plants);
       return {
         plants: catalog.plants.map((plant) => plantTableRow(plant)),
         countries: catalog.countries.map((country) => [country.key, country.label, country.count]),
+        us: {
+          counts: [us.usCount, us.activeCount, us.verified.length],
+          verified: us.verified.map((row) => [row.code, row.city, row.sourceUrl, row.checked]),
+          unverified: us.unverified.map((row) => row.code),
+        },
       };
+    }
     case "/plants/country/":
       return catalog.countries.map((country) => [country.key, country.label, country.count, country.rawLabels]);
     case "/plants/manufacturer/":

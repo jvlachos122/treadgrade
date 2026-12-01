@@ -1,0 +1,310 @@
+{
+  "rows": [
+    {
+      "code": "000",
+      "city": "Macon",
+      "state": "Georgia",
+      "nameIncludes": "Kumho",
+      "source": "https://kumhotireusa.com/about-us",
+      "sourceLabel": "Kumho Tire USA locations",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "00T",
+      "city": "Clarksville",
+      "state": "Tennessee",
+      "nameIncludes": "Hankook",
+      "source": "https://www.hankooktire.com/global/en/company/global-network.html",
+      "sourceLabel": "Hankook Tire global network",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "01B",
+      "city": "Richburg",
+      "state": "South Carolina",
+      "nameIncludes": "Giti",
+      "source": "https://gititireusa.com/giti-usa-plant/",
+      "sourceLabel": "Giti Tire USA plant",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "03B",
+      "city": "Dayton",
+      "state": "Tennessee",
+      "nameIncludes": "Nokian",
+      "source": "https://company.nokiantyres.com/about-us/this-is-nokian-tyres/production/factory-in-dayton-us/",
+      "sourceLabel": "Nokian Tyres Dayton factory",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "10B",
+      "city": "Wilson",
+      "state": "North Carolina",
+      "nameIncludes": "Bridgestone",
+      "source": "https://www.bridgestone.com/corporate/locations/tire/americas.html",
+      "sourceLabel": "Bridgestone tire plants in the Americas",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "12C",
+      "city": "Warren",
+      "state": "Tennessee",
+      "nameIncludes": "Bridgestone",
+      "source": "https://www.bridgestone.com/corporate/locations/tire/americas.html",
+      "sourceLabel": "Bridgestone tire plants in the Americas",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "14D",
+      "city": "Warren",
+      "state": "Tennessee",
+      "nameIncludes": "Bridgestone",
+      "source": "https://www.bridgestone.com/corporate/locations/tire/americas.html",
+      "sourceLabel": "Bridgestone tire plants in the Americas",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "14M",
+      "city": "Greenville",
+      "state": "South Carolina",
+      "nameIncludes": "Michelin",
+      "source": "https://michelinmedia.com/site/user/files/1/2026-Fact-Sheet-EN.pdf",
+      "sourceLabel": "Michelin North America 2026 fact sheet",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "15D",
+      "city": "Warren",
+      "state": "Tennessee",
+      "nameIncludes": "Bridgestone",
+      "source": "https://www.bridgestone.com/corporate/locations/tire/americas.html",
+      "sourceLabel": "Bridgestone tire plants in the Americas",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "173",
+      "city": "White",
+      "state": "Georgia",
+      "nameIncludes": "Toyo",
+      "source": "https://www.toyotires-global.com/corporate/oversea_network/",
+      "sourceLabel": "Toyo Tires global network",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "17X",
+      "city": "Graniteville",
+      "state": "South Carolina",
+      "nameIncludes": "Bridgestone",
+      "source": "https://www.bebridgestone.com/en/locations/manufacturing-locations/",
+      "sourceLabel": "Bridgestone manufacturing locations",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "18B",
+      "city": "Des Moines",
+      "state": "Iowa",
+      "nameIncludes": "Bridgestone",
+      "source": "https://www.bridgestone.com/corporate/locations/tire/americas.html",
+      "sourceLabel": "Bridgestone tire plants in the Americas",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "18X",
+      "city": "Graniteville",
+      "state": "South Carolina",
+      "nameIncludes": "Bridgestone",
+      "source": "https://www.bebridgestone.com/en/locations/manufacturing-locations/",
+      "sourceLabel": "Bridgestone manufacturing locations",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "19X",
+      "city": "Graniteville",
+      "state": "South Carolina",
+      "nameIncludes": "Bridgestone",
+      "source": "https://www.bebridgestone.com/en/locations/manufacturing-locations/",
+      "sourceLabel": "Bridgestone manufacturing locations",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1AP",
+      "city": "Ardmore",
+      "state": "Oklahoma",
+      "nameIncludes": "Michelin",
+      "source": "https://michelinmedia.com/site/user/files/1/2026-Fact-Sheet-EN.pdf",
+      "sourceLabel": "Michelin North America 2026 fact sheet",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1B6",
+      "city": "Spartanburg",
+      "state": "South Carolina",
+      "nameIncludes": "Michelin",
+      "source": "https://michelinmedia.com/site/user/files/1/2026-Fact-Sheet-EN.pdf",
+      "sourceLabel": "Michelin North America 2026 fact sheet",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1B7",
+      "city": "Dothan",
+      "state": "Alabama",
+      "nameIncludes": "Michelin",
+      "source": "https://michelinmedia.com/site/user/files/1/2026-Fact-Sheet-EN.pdf",
+      "sourceLabel": "Michelin North America 2026 fact sheet",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1B9",
+      "city": "Lexington",
+      "state": "South Carolina",
+      "nameIncludes": "Michelin",
+      "source": "https://michelinmedia.com/site/user/files/1/2026-Fact-Sheet-EN.pdf",
+      "sourceLabel": "Michelin North America 2026 fact sheet",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1BE",
+      "city": "Tuscaloosa",
+      "state": "Alabama",
+      "nameIncludes": "Michelin",
+      "source": "https://michelinmedia.com/site/user/files/1/2026-Fact-Sheet-EN.pdf",
+      "sourceLabel": "Michelin North America 2026 fact sheet",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1CF",
+      "city": "Des Moines",
+      "state": "Iowa",
+      "nameIncludes": "Titan",
+      "source": "https://www.titan-intl.com/en/contact",
+      "sourceLabel": "Titan International facilities",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1FA",
+      "city": "West Point",
+      "state": "Mississippi",
+      "nameIncludes": "Yokohama",
+      "source": "https://www.yokohamatire.com/company",
+      "sourceLabel": "Yokohama Tire company page",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1J7",
+      "city": "Lakeville",
+      "state": "Indiana",
+      "nameIncludes": "Hoosier",
+      "source": "https://www.hoosiertire.com/contact",
+      "sourceLabel": "Hoosier Racing Tire contact",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1M3",
+      "city": "Greenville",
+      "state": "South Carolina",
+      "nameIncludes": "Michelin",
+      "source": "https://michelinmedia.com/site/user/files/1/2026-Fact-Sheet-EN.pdf",
+      "sourceLabel": "Michelin North America 2026 fact sheet",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1M6",
+      "city": "Lawton",
+      "state": "Oklahoma",
+      "nameIncludes": "Goodyear",
+      "source": "https://corporate.goodyear.com/content/dam/goodyear-corp/documents/annualreports/2025%20Annual%20Report.pdf",
+      "sourceLabel": "Goodyear 2025 annual report facilities",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1MB",
+      "city": "Akron",
+      "state": "Ohio",
+      "nameIncludes": "Goodyear",
+      "source": "https://corporate.goodyear.com/content/dam/goodyear-corp/documents/annualreports/2025%20Annual%20Report.pdf",
+      "sourceLabel": "Goodyear 2025 annual report facilities",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1MC",
+      "city": "Danville",
+      "state": "Virginia",
+      "nameIncludes": "Goodyear",
+      "source": "https://corporate.goodyear.com/content/dam/goodyear-corp/documents/annualreports/2025%20Annual%20Report.pdf",
+      "sourceLabel": "Goodyear 2025 annual report facilities",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1MJ",
+      "city": "Topeka",
+      "state": "Kansas",
+      "nameIncludes": "Goodyear",
+      "source": "https://corporate.goodyear.com/content/dam/goodyear-corp/documents/annualreports/2025%20Annual%20Report.pdf",
+      "sourceLabel": "Goodyear 2025 annual report facilities",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1PJ",
+      "city": "Fayetteville",
+      "state": "North Carolina",
+      "nameIncludes": "Goodyear",
+      "source": "https://corporate.goodyear.com/content/dam/goodyear-corp/documents/annualreports/2025%20Annual%20Report.pdf",
+      "sourceLabel": "Goodyear 2025 annual report facilities",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1PK",
+      "city": "Freeport",
+      "state": "Illinois",
+      "nameIncludes": "Titan",
+      "source": "https://www.titan-intl.com/en/contact",
+      "sourceLabel": "Titan International facilities",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1VE",
+      "city": "Des Moines",
+      "state": "Iowa",
+      "nameIncludes": "Bridgestone",
+      "source": "https://www.bridgestone.com/corporate/locations/tire/americas.html",
+      "sourceLabel": "Bridgestone tire plants in the Americas",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1W2",
+      "city": "Wilson",
+      "state": "North Carolina",
+      "nameIncludes": "Bridgestone",
+      "source": "https://www.bridgestone.com/corporate/locations/tire/americas.html",
+      "sourceLabel": "Bridgestone tire plants in the Americas",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1XX",
+      "city": "Muscatine",
+      "state": "Iowa",
+      "nameIncludes": "Bandag",
+      "source": "https://www.bebridgestone.com/en/locations/manufacturing-locations/",
+      "sourceLabel": "Bridgestone manufacturing locations",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1Y2",
+      "city": "Wilson",
+      "state": "North Carolina",
+      "nameIncludes": "Bridgestone",
+      "source": "https://www.bridgestone.com/corporate/locations/tire/americas.html",
+      "sourceLabel": "Bridgestone tire plants in the Americas",
+      "checked": "2026-12-01"
+    },
+    {
+      "code": "1YE",
+      "city": "Des Moines",
+      "state": "Iowa",
+      "nameIncludes": "Bridgestone",
+      "source": "https://www.bridgestone.com/corporate/locations/tire/americas.html",
+      "sourceLabel": "Bridgestone tire plants in the Americas",
+      "checked": "2026-12-01"
+    }
+  ]
+}

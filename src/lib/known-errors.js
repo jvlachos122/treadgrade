@@ -7,24 +7,13 @@ import { brandKey, nameKey } from "./normalize.js";
 import { formatNameList, isImporterOrBrandOwnerExample } from "./recalls.js";
 import { contactEmail } from "./site.js";
 import { article, dataset, laterIso } from "./structured.js";
+import { WATCHED_LINES } from "./watched-lines.js";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export const KNOWN_ERRORS_PATH = "/methodology/known-errors/";
 
 const WORKFLOW_PATH = join(dirname(fileURLToPath(import.meta.url)), "../../.github/workflows/refresh-data.yml");
-
-/**
- * Line names the ratings file has stored under alphabetically neighboring
- * brands. The brand list is looked up from the file. A name that is not in
- * the file is omitted.
- */
-const WATCHED_LINES = [
-  { id: "advan-a048", key: nameKey("ADVAN A048"), absentBrand: "Yokohama" },
-  { id: "p-zero-rosso", key: nameKey("P ZERO ROSSO") },
-  { id: "mach-4-r302", key: nameKey("Mach 4 R302") },
-  { id: "strada-i", key: nameKey("Strada I") },
-];
 
 /**
  * Lines named in public notes about this file. Each query runs against the
@@ -71,7 +60,7 @@ const RANGE_LINES = [
 
 const HANDLING = {
   repeated:
-    "Kept under the brand string NHTSA stored. Other brand strings with the same line name are linked. The shared name is not treated as a rebadge, and the brand string is not corrected.",
+    "Kept under the brand string NHTSA stored. Other brand strings with the same line name are linked. When the name sits on neighboring brands, those brand pages show a brand data issues note, and a name-match brand page shows it too when the rows support one. The shared name is not treated as a rebadge, the brand string is not corrected, and the note does not name a maker.",
   invalid:
     "Shown as published. Quoted instead of being stated as a grade. Traction and temperature sorts order only the usual letters, and these values sort after those letters. The row stays in the table.",
   wearZero:

@@ -8,6 +8,22 @@ import SourceLine from "../../components/SourceLine.astro";
 import { brandAnswer, sourceEntries } from "../../lib/answers.js";
 import { PLANT_COUNTRY_READ, plantCountryTable } from "../../lib/brand-countries.js";
 import {
+  BRAND_DATA_ISSUES_HEADING,
+  BRAND_DATA_ISSUES_HREF,
+  BRAND_DATA_ISSUES_ID,
+  BRAND_DATA_ISSUES_INTRO_AFTER,
+  BRAND_DATA_ISSUES_INTRO_BEFORE,
+  BRAND_DATA_ISSUES_INTRO_LINK,
+  DOES_NOT_STORE,
+  IN_THIS_FILE,
+  LISTS_LINE_LEAD,
+  NAME_MATCH_LEAD,
+  NO_MAKER,
+  PRODUCT_NAME_WORD,
+  absentSentence,
+  committedBrandDataIssues,
+} from "../../lib/brand-data-issues.js";
+import {
   BRAND_PLANT_JUMP,
   NOT_IN_SHARE,
   NOT_STORED,
@@ -59,6 +75,7 @@ const aliasRows = brand ? brand.aliases.reduce((sum, alias) => sum + alias.count
 const verified = formatVerified(catalog.meta.verifiedAt);
 const aliasNames = brand && brand.aliases.length ? formatNameList(brand.aliases.map((alias) => alias.name)) : "";
 const answers = brand ? brandAnswer(brand, lines, filings, catalog.meta.verifiedAt) : [];
+const dataIssues = brand ? committedBrandDataIssues.bySlug.get(brand.slug) || null : null;
 const description = brand ? clampText(answers.join(" ")) : "";
 const sourceKinds = ["ratings"];
 if (profile?.plants.length) sourceKinds.push("plants");
@@ -106,6 +123,89 @@ const crumbs = brand
             {`NHTSA also spells this brand ${aliasNames} on ${formatNumber(aliasRows)} ${aliasRows === 1 ? "row" : "rows"}. ${aliasRows === 1 ? "That row is" : "Those rows are"} included here. ${brand.name} is the spelling on the most rows.`}
           </p>
         </div>
+      ) : null
+    }
+    {
+      dataIssues ? (
+        <>
+          <h2 id={BRAND_DATA_ISSUES_ID}>{BRAND_DATA_ISSUES_HEADING}</h2>
+          <p>
+            {BRAND_DATA_ISSUES_INTRO_BEFORE}{" "}
+            <a href={BRAND_DATA_ISSUES_HREF}>{BRAND_DATA_ISSUES_INTRO_LINK}</a>{" "}
+            {BRAND_DATA_ISSUES_INTRO_AFTER}
+          </p>
+          <div class="table-wrap">
+            <table>
+              <caption>{dataIssues.caption}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Line</th>
+                  <th scope="col">Grade rows stored under this brand</th>
+                  <th scope="col">What NHTSA's file shows</th>
+                </tr>
+              </thead>
+              <tbody>
+                {
+                  dataIssues.issues.map((issue) => (
+                    <tr>
+                      <th scope="row">
+                        {issue.lineHref ? <a href={issue.lineHref}>{issue.lineName}</a> : issue.lineName}
+                      </th>
+                      <td class="num">{formatNumber(issue.rowsHere)}</td>
+                      <td>
+                        {LISTS_LINE_LEAD}{" "}
+                        {issue.listedLinks.map((link, index) => (
+                          <>
+                            {index === 0
+                              ? ""
+                              : index === issue.listedLinks.length - 1
+                                ? issue.listedLinks.length === 2
+                                  ? " and "
+                                  : ", and "
+                                : ", "}
+                            <a href={link.href}>{link.label}</a>
+                          </>
+                        ))}
+                        {issue.matches.length ? (
+                          <>
+                            {"; "}
+                            {NAME_MATCH_LEAD}{" "}
+                            {issue.matches.map((match, index) => (
+                              <>
+                                {index === 0
+                                  ? ""
+                                  : index === issue.matches.length - 1
+                                    ? issue.matches.length === 2
+                                      ? " and "
+                                      : ", and "
+                                    : ", "}
+                                <a href={match.brandHref}>{match.brand}</a>
+                                {"'s "}
+                                {PRODUCT_NAME_WORD}{" "}
+                                <a href={match.lineHref}>{match.line}</a>{" "}
+                                {IN_THIS_FILE}
+                                {match.token ? `, which shares the name ${match.token}` : ""}
+                              </>
+                            ))}
+                            {"."}
+                            {issue.matches.map((match) => {
+                              const absent = absentSentence(issue, match);
+                              return absent ? <>{" "}{absent}</> : null;
+                            })}
+                          </>
+                        ) : (
+                          "."
+                        )}
+                        {issue.adjacency ? <>{" "}{issue.adjacency}</> : null}{" "}
+                        {NO_MAKER}
+                      </td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        </>
       ) : null
     }
     {

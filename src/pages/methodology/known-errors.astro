@@ -207,6 +207,13 @@ const fieldList = report.ratingFields.length ? formatNameList(report.ratingField
         </p>
       ) : null
     }
+    {
+      report.repeatedLines.length ? (
+        <p>
+          A brand page shows a brand data issues note when a watched line is stored under neighboring brands in this index. A brand one place away stays in that note. The note also appears on a brand page that stores the same line name outside that neighboring run, and on a brand the watched line names when that brand does not store the line and has another line sharing a name of four or more letters. The note says which brand strings NHTSA used, and that the line name matches the other line name in this file. It does not name a maker.
+        </p>
+      ) : null
+    }
 
     <h2 id="invalid-fields">Values outside the usual grades</h2>
     <p>

@@ -3,8 +3,26 @@ import Base from "../../layouts/Base.astro";
 import Answer from "../../components/Answer.astro";
 import SourceLine from "../../components/SourceLine.astro";
 import { sourceEntries } from "../../lib/answers.js";
-import { catalog } from "../../lib/catalog.js";
+import { catalog, ratingRows } from "../../lib/catalog.js";
 import { formatNumber, formatVerified } from "../../lib/format.js";
+import {
+  OE_DEFINITION_QUOTE,
+  OE_DEFINITION_SENTENCE,
+  OE_EMPTY_LINE,
+  OE_LINE_NAMES_HEADING,
+  OE_LINE_NAMES_ID,
+  OE_STATUTE_LEAD,
+  OE_STATUTE_LINK,
+  OE_STATUTE_URL,
+  oeCaveatSentence,
+  oeCountsSentence,
+  oeGroupingSentence,
+  oeLineNamesReport,
+  oeMatchRuleSentence,
+  oeStatuteSourceAfter,
+  oeSharedPageSentence,
+  oeTableCaption,
+} from "../../lib/oe-variants.js";
 import { ratingsTableHref } from "../../lib/ratings-table.js";
 import { article, dataset } from "../../lib/structured.js";
 import { clampText } from "../../lib/text.js";
@@ -19,6 +37,8 @@ import {
 
 const report = sizeVarianceReport(catalog);
 const answers = sizeVarianceGuideAnswer(report);
+const oe = oeLineNamesReport(catalog, ratingRows);
+const oeShared = oeSharedPageSentence(oe);
 const description = clampText(answers.join(" "));
 const verified = formatVerified(report.verifiedAt);
 const ecfr = "https://www.ecfr.gov/current/title-49/subtitle-B/chapter-V/part-575/section-575.104";
@@ -75,6 +95,7 @@ const counts = [
       <a href="/compare/">Compare tire lines</a>.
       <a href="/guides/utqg-grades/">What the grades mean</a>.
       <a href="/guides/treadwear-numbers/">What treadwear numbers mean</a>.
+      <a href={`#${OE_LINE_NAMES_ID}`}>{OE_LINE_NAMES_HEADING}</a>.
     </p>
 
     <h2 id="counts">How many lines in this file</h2>
@@ -152,6 +173,61 @@ const counts = [
       <a href={ratingsTableHref({ size: "specific" })}>Open this list in the table: size-specific grades</a>.
       <a href="/compare/">Compare two to four tire lines</a>.
     </p>
+
+    <h2 id={OE_LINE_NAMES_ID}>{OE_LINE_NAMES_HEADING}</h2>
+    <p>{OE_DEFINITION_SENTENCE}</p>
+    <blockquote class="quote">
+      <p>{OE_DEFINITION_QUOTE}</p>
+    </blockquote>
+    <p>
+      {OE_STATUTE_LEAD}{" "}
+      <a href={OE_STATUTE_URL}>{OE_STATUTE_LINK}</a>
+      {oeStatuteSourceAfter()}
+    </p>
+    <p>{oeCountsSentence(oe)}</p>
+    <p>{oeCaveatSentence()}</p>
+    <p>{oeMatchRuleSentence()}</p>
+    <p>{oeGroupingSentence()}</p>
+    {oeShared ? <p>{oeShared}</p> : null}
+    {
+      oe.lines.length ? (
+        <div class="table-wrap">
+          <table>
+            <caption>{oeTableCaption(oe)}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Brand</th>
+                <th scope="col">Line</th>
+                <th scope="col">Size rows</th>
+                <th scope="col">Treadwear</th>
+                <th scope="col">Traction</th>
+                <th scope="col">Temperature</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                oe.lines.map((line) => (
+                  <tr>
+                    <td>
+                      <a href={line.brandUrl}>{line.brand}</a>
+                    </td>
+                    <td>
+                      <a href={line.url}>{line.line}</a>
+                    </td>
+                    <td class="num">{formatNumber(line.rowCount)}</td>
+                    <td class="num">{line.wearLabel}</td>
+                    <td>{line.tractionLabel}</td>
+                    <td>{line.temperatureLabel}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p>{OE_EMPTY_LINE}</p>
+      )
+    }
 
     <h2 id="sidewall">What to read on the tire</h2>
     <p>

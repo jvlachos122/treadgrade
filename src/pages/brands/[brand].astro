@@ -31,7 +31,7 @@ import {
   brandPlantJump,
   brandProfile,
 } from "../../lib/brand-pages.js";
-import { catalog } from "../../lib/catalog.js";
+import { catalog, ratingRows } from "../../lib/catalog.js";
 import { formatNumber, formatUtcDate, formatVerified, wearRange } from "../../lib/format.js";
 import { nameKey } from "../../lib/normalize.js";
 import { makerCountryBrandLine } from "../../lib/plant-makers.js";
@@ -39,6 +39,12 @@ import { manufacturerGroupForBrand } from "../../lib/plant-hubs.js";
 import { ratingsTableHref } from "../../lib/ratings-table.js";
 import { recallSummary } from "../../lib/recall-catalog.js";
 import { formatNameList, recallAnchor } from "../../lib/recalls.js";
+import {
+  OE_LINE_NAMES_HEADING,
+  OE_LINE_NAMES_HREF,
+  oeBrandNote,
+  oeLineNamesReport,
+} from "../../lib/oe-variants.js";
 import { dataset } from "../../lib/structured.js";
 import { clampText } from "../../lib/text.js";
 import { whoMakesByKey } from "../../lib/who-makes-pages.js";
@@ -76,6 +82,7 @@ const verified = formatVerified(catalog.meta.verifiedAt);
 const aliasNames = brand && brand.aliases.length ? formatNameList(brand.aliases.map((alias) => alias.name)) : "";
 const answers = brand ? brandAnswer(brand, lines, filings, catalog.meta.verifiedAt) : [];
 const dataIssues = brand ? committedBrandDataIssues.bySlug.get(brand.slug) || null : null;
+const oeBrand = brand ? oeBrandNote(oeLineNamesReport(catalog, ratingRows), brand.slug) : null;
 const description = brand ? clampText(answers.join(" ")) : "";
 const sourceKinds = ["ratings"];
 if (profile?.plants.length) sourceKinds.push("plants");
@@ -357,6 +364,14 @@ const crumbs = brand
     </div>
 
     <h2 id="lines">Tire lines</h2>
+    {
+      oeBrand ? (
+        <p>
+          {oeBrand.text}{" "}
+          <a href={OE_LINE_NAMES_HREF}>{OE_LINE_NAMES_HEADING}</a>.
+        </p>
+      ) : null
+    }
     <label>
       Filter lines
       <input id="line-filter" type="search" autocomplete="off" />

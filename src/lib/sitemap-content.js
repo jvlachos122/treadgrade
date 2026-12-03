@@ -28,6 +28,7 @@ import { oldToNewData } from "./dot-old-to-new.js";
 import { acrossBrandsData } from "./utqg-across-brands.js";
 import { temperatureGradesData } from "./temperature-grades.js";
 import { lowTreadwearData } from "./low-treadwear.js";
+import { oeLineNamesData, oeLineNamesReport } from "./oe-variants.js";
 import { treadwearNumbersReport } from "./treadwear-numbers.js";
 import { treadwearTractionReport } from "./treadwear-vs-traction.js";
 import { utqgExemptReport } from "./utqg-exempt.js";
@@ -242,7 +243,10 @@ function guideRecord(path, ctx) {
     case "/guides/treadwear-vs-traction/":
       return cloneData(treadwearTractionReport(ratings, catalog));
     case "/guides/treadwear-varies-by-size/":
-      return cloneData(sizeVarianceReport(catalog));
+      return {
+        ...cloneData(sizeVarianceReport(catalog)),
+        oe: oeLineNamesData(catalog, ratings),
+      };
     case "/guides/no-utqg-rating/":
       return cloneData(utqgExemptReport(catalog, ratings));
     case "/guides/rebadged-tires/":
@@ -304,7 +308,10 @@ function entityRecord(path, ctx) {
   if (path.startsWith("/brands/") && path !== "/brands/") {
     const brand = ctx.brandByUrl.get(path);
     if (!brand) return null;
-    return brandData(brand, ctx.linesByBrand.get(brand.slug) || [], ctx.plantsByBrand.get(brand.slug) || [], ctx.brandRecalls.get(brand.slug) || []);
+    const record = brandData(brand, ctx.linesByBrand.get(brand.slug) || [], ctx.plantsByBrand.get(brand.slug) || [], ctx.brandRecalls.get(brand.slug) || []);
+    const oe = ctx.oeBySlug.get(brand.slug);
+    if (oe?.length) record.oe = oe;
+    return record;
   }
   if (path.startsWith("/plants/country/") && path !== "/plants/country/") {
     const plants = ctx.plantsByCountry.get(path) || [];
@@ -445,8 +452,14 @@ export function buildContentModel(dataset) {
     lines: catalog.lines,
     extrasByCode,
   });
+  const oeBySlug = new Map();
+  for (const line of oeLineNamesReport(catalog, ratings).lines) {
+    if (!oeBySlug.has(line.brandSlug)) oeBySlug.set(line.brandSlug, []);
+    oeBySlug.get(line.brandSlug).push([line.line, line.url, line.rowCount, line.wearMin, line.wearMax, line.traction.join(","), line.temperature.join(",")]);
+  }
   const ctx = {
     catalog,
+    oeBySlug,
     groupIndex,
     ratings,
     rawPlants,

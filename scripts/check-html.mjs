@@ -8,6 +8,18 @@ import { BANNED_LONG_WORD, LONG_TREADWEAR_PATH, longTreadwearReport } from "../s
 import { BANNED_RECALL_ADVICE, NHTSA_RECALLS_URL, RECALLS_PATH, TIN_LIMIT, USTMA_RECALL_LOOKUP_URL } from "../src/lib/recall-list.js";
 import { BANNED_GRADE_WORD, GRADE_VARIES_ID, SIZE_VARIANCE_PATH, lineSizeVariance } from "../src/lib/size-variance.js";
 import {
+  BANNED_OE_WORD,
+  OE_DEFINITION_QUOTE,
+  OE_DEFINITION_SENTENCE,
+  OE_LINE_NAMES_HEADING,
+  OE_LINE_NAMES_HREF,
+  OE_LINE_NAMES_ID,
+  OE_STATUTE_URL,
+  oeLineNamesReport,
+  oeStatuteRetrievedLabel,
+  oeTableCaption,
+} from "../src/lib/oe-variants.js";
+import {
   BANNED_LOW_WORD,
   LOW_TREADWEAR_HEADING,
   LOW_TREADWEAR_ID,
@@ -379,6 +391,43 @@ for (const file of files) {
   if (path === SIZE_VARIANCE_PATH) {
     const banned = visibleText(html).match(BANNED_GRADE_WORD);
     if (banned) errors.push(`${rel}: banned word ${banned[1]}`);
+    const start = html.indexOf(`id="${OE_LINE_NAMES_ID}"`);
+    if (start < 0) errors.push(`${rel}: missing #${OE_LINE_NAMES_ID}`);
+    else {
+      const next = html.indexOf("<h2", start + 1);
+      const section = html.slice(start, next === -1 ? html.length : next);
+      const text = visibleText(section);
+      const oeBanned = text.match(BANNED_OE_WORD);
+      if (oeBanned) errors.push(`${rel}: banned word ${oeBanned[1]}`);
+      if (!text.includes(OE_DEFINITION_SENTENCE)) errors.push(`${rel}: missing OE definition`);
+      if (!text.includes(OE_DEFINITION_QUOTE)) errors.push(`${rel}: missing OE statute quote`);
+      if (!text.includes(oeStatuteRetrievedLabel())) errors.push(`${rel}: missing statute retrieved date`);
+      if (!section.includes(OE_STATUTE_URL)) errors.push(`${rel}: missing statute URL`);
+      if (!text.includes(OE_LINE_NAMES_HEADING)) errors.push(`${rel}: missing OE heading`);
+      if (text.indexOf(OE_DEFINITION_SENTENCE) > text.indexOf("literal text (OE)")) {
+        errors.push(`${rel}: OE definition is below the counts`);
+      }
+      const oeReport = oeLineNamesReport(catalog, ratingRows);
+      if (!text.includes(oeTableCaption(oeReport))) errors.push(`${rel}: missing OE caption`);
+      const body = section.match(/<tbody>([\s\S]*?)<\/tbody>/);
+      const bodyRows = body ? [...body[1].matchAll(/<tr\b[\s\S]*?<\/tr>/g)] : [];
+      if (bodyRows.length !== oeReport.lines.length) errors.push(`${rel}: ${bodyRows.length} OE rows`);
+      oeReport.lines.forEach((line, index) => {
+        const rowHtml = bodyRows[index]?.[0] || "";
+        const rowText = visibleText(rowHtml).replaceAll("&lt;", "<").replaceAll("&gt;", ">");
+        if (!rowHtml.includes(`href="${line.brandUrl}"`)) errors.push(`${rel}: OE row ${index} missing ${line.brandUrl}`);
+        if (!rowHtml.includes(`href="${line.url}"`)) errors.push(`${rel}: OE row ${index} missing ${line.url}`);
+        if (!rowText.includes(line.line)) errors.push(`${rel}: OE row ${index} missing ${line.line}`);
+      });
+      if (!text.includes("does not name a vehicle")) errors.push(`${rel}: missing the vehicle caveat`);
+    }
+  }
+  if (path.startsWith("/brands/") && path !== "/brands/" && html.includes('id="lines"')) {
+    const brand = catalog.brands.find((item) => item.url === path);
+    const oeReport = oeLineNamesReport(catalog, ratingRows);
+    const expected = brand ? oeReport.lines.some((line) => line.brandSlug === brand.slug) : false;
+    const present = html.includes(`href="${OE_LINE_NAMES_HREF}"`);
+    if (expected !== present) errors.push(`${rel}: OE link is ${present ? "shown" : "hidden"}`);
   }
   if (path === LONG_TREADWEAR_PATH) {
     const text = visibleText(html);

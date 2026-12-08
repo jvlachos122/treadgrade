@@ -1,5 +1,5 @@
 {
-  "verifiedAt": "2026-12-01T04:48:43.310Z",
+  "verifiedAt": "2026-12-08T03:40:01.745Z",
   "ratings": {
     "source": "https://api.nhtsa.gov/tires?dataSet=ratings",
     "rows": 7628,
@@ -42,7 +42,7 @@
   "recalls": {
     "source": "https://static.nhtsa.gov/odi/ffdd/rcl/FLAT_RCL_POST_2010.zip",
     "layout": "https://static.nhtsa.gov/odi/ffdd/rcl/RCL.txt",
-    "retrievedAt": "2026-12-01T04:48:43.310Z",
+    "retrievedAt": "2026-12-08T03:40:01.745Z",
     "tireRows": 20288,
     "campaigns": 203,
     "brands": 112,

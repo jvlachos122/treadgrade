@@ -12,6 +12,7 @@ import { ratingsHubFacts } from "./hub-quality.js";
 import { buildKnownErrors } from "./known-errors.js";
 import { buildCatalog, brandKey } from "./normalize.js";
 import { MAKER_COUNTRY_PATH, buildMakerCountry } from "./plant-makers.js";
+import { countryPlantMates, indexRecallPlantTies, recallSinceYear, tieRecord } from "./plant-recall-facts.js";
 import { MANUFACTURER_GROUP_DEFS } from "./plant-groups.js";
 import { buildGroupIndex, describeGroup, groupDetailRecord } from "./plant-group-detail.js";
 import { buildRecallList } from "./recall-list.js";
@@ -131,7 +132,8 @@ export function plantTableRow(plant, { address = false } = {}) {
   return row;
 }
 
-export function plantData(plant, recalls = []) {
+export function plantData(plant, recalls = [], facts = {}) {
+  const mates = Array.isArray(facts.countryMates) ? facts.countryMates : [];
   return {
     row: plantTableRow(plant, { address: true }),
     sameName: (plant.sameName || []).map((other) => other.code).sort(),
@@ -139,6 +141,10 @@ export function plantData(plant, recalls = []) {
     recalls: [...recalls]
       .sort((a, b) => a.campaign.localeCompare(b.campaign) || a.line.localeCompare(b.line, "en") || a.brand.localeCompare(b.brand, "en"))
       .map((row) => [row.campaign, row.brand, row.line, row.reportDate || "", row.units ?? null, row.filer]),
+    countryMates: mates.map((item) => (Array.isArray(item) ? [item[0], item[1] || ""] : [item.code, item.city || ""])),
+    plantTie: facts.plantTie ?? "unrecorded",
+    sinceYear: Number.isInteger(facts.sinceYear) ? facts.sinceYear : null,
+    recallSource: facts.recallSource || "",
   };
 }
 
@@ -330,7 +336,12 @@ function entityRecord(path, ctx) {
   }
   if (ctx.plantByUrl.has(path)) {
     const plant = ctx.plantByUrl.get(path);
-    return plantData(plant, ctx.plantRecalls.get(plant.code) || []);
+    return plantData(plant, ctx.plantRecalls.get(plant.code) || [], {
+      countryMates: ctx.countryMatesByCode.get(plant.code) || [],
+      plantTie: ctx.plantTieByCode.get(plant.code) ?? "unrecorded",
+      sinceYear: ctx.recallSinceYear,
+      recallSource: ctx.recallSource,
+    });
   }
   if (path.startsWith("/who-makes/") && path !== "/who-makes-it/") {
     const page = ctx.whoByUrl.get(path);
@@ -432,6 +443,18 @@ export function buildContentModel(dataset) {
     if (!plantsByRegistrant.has(key)) plantsByRegistrant.set(key, []);
     plantsByRegistrant.get(key).push(plant);
   }
+  const recallSource = dataset.meta?.recalls?.source || "";
+  const recallSinceYearValue = recallSinceYear(recallSource);
+  const tieIndex = indexRecallPlantTies(recalls);
+  const countryMatesByCode = new Map();
+  const plantTieByCode = new Map();
+  for (const plant of catalog.plants) {
+    countryMatesByCode.set(
+      plant.code,
+      countryPlantMates(plant, catalog.plants).map((item) => [item.code, item.city || ""]),
+    );
+    plantTieByCode.set(plant.code, tieRecord(tieIndex, plant.code));
+  }
   const extrasByCode = new Map();
   for (const plant of catalog.plants) {
     const key = companyCore(plant.name);
@@ -480,6 +503,10 @@ export function buildContentModel(dataset) {
     brandIndex,
     lineByUrl: new Map(catalog.lines.map((line) => [line.url, line])),
     brandByUrl: new Map(catalog.brands.map((brand) => [brand.url, brand])),
+    countryMatesByCode,
+    plantTieByCode,
+    recallSinceYear: recallSinceYearValue,
+    recallSource,
     plantByUrl: new Map(catalog.plants.map((plant) => [plant.url, plant])),
     groupByUrl: new Map(groups.map((group) => [group.url, group])),
     whoByUrl: new Map(whoMakes.map((page) => [page.url, page])),

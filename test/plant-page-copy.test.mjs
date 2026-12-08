@@ -3,11 +3,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { plantAnswer } from "../src/lib/answers.js";
 import { catalog } from "../src/lib/catalog.js";
-import { formatNumber } from "../src/lib/format.js";
-import { hubPaths, plantByCode } from "../src/lib/plant-hubs.js";
+import { hubPaths } from "../src/lib/plant-hubs.js";
 import {
   BANNED_PLANT_COPY,
-  PLANT_AGE_ACTION,
   PLANT_DESCRIPTION_LIMIT,
   PLANT_TITLE_PREFIX_PREFERENCE,
   PLANT_TITLE_TOTAL_LIMIT,
@@ -15,12 +13,15 @@ import {
   plantFullTitle,
   plantLeafDescription,
   plantLeafTitle,
-  plantRecallFragment,
   plantTitlePrefixLimit,
   registrantShortName,
 } from "../src/lib/plant-page-copy.js";
+import { recallSinceYear } from "../src/lib/plant-recall-facts.js";
 import { indexablePathSet } from "../src/lib/sitemap.js";
 import { site } from "../src/lib/site.js";
+
+const BANNED_DESCRIPTION = /\b(best|recommend(?:ed|s|ing)?|avoid)\b/i;
+const DESCRIPTION_MARKER = "NOTANAMEPLACE";
 
 const EXAMPLES = ["05H", "00K", "1HN", "1V6", "045"];
 
@@ -69,38 +70,24 @@ test("a plant title names the code and the place, and stays inside the length ca
   assert.equal(bare, "DOT ZZZ tire code + tire age");
 });
 
-test("a plant description leads with the code and counts recall rows from the caller", () => {
-  const plant = {
-    code: "05H",
-    name: "Linglong International Europe D.O.O. Zrenjanin",
-    city: "Zrenjanin",
-    country: "Serbia",
-  };
-  const description = plantLeafDescription(plant, 0);
-  assert.equal(
-    description,
-    `Tire DOT code 05H = Linglong International Europe, Zrenjanin, Serbia (NHTSA). ${PLANT_AGE_ACTION}`,
+test("a plant description promises the age check and the recall check", () => {
+  const year = recallSinceYear(catalog.meta.recalls.source);
+  assert.equal(year, Number(String(catalog.meta.recalls.source).match(/POST_(\d{4})/)[1]));
+  const sample = plantLeafDescription(
+    { code: "QQQ", name: DESCRIPTION_MARKER, city: DESCRIPTION_MARKER, country: DESCRIPTION_MARKER },
+    { sinceYear: year },
   );
-  assert.equal(plantRecallFragment(0), "");
-  assert.equal(plantRecallFragment(1), "1 recall filing listed.");
-  assert.equal(plantRecallFragment(2), "2 recall filings listed.");
-  assert.match(plantLeafDescription(plant, 2), /2 recall filings listed\.$/);
-  assert.doesNotMatch(description, /recall/);
-
-  const general = plantLeafDescription(
-    {
-      code: "045",
-      name: "General Rubber (Thailand) Co., Ltd.",
-      city: "A. Pluak Daeng",
-      country: "Thailand",
-    },
-    1,
-  );
-  assert.match(general, /^Tire DOT code 045 = General Rubber,/);
-  assert.match(general, /1 recall filing listed\.$/);
-  assert.ok(general.length <= PLANT_DESCRIPTION_LIMIT);
-  const withCity = `Tire DOT code 045 = General Rubber, A. Pluak Daeng, Thailand (NHTSA). ${PLANT_AGE_ACTION} 1 recall filing listed.`;
-  if (withCity.length > PLANT_DESCRIPTION_LIMIT) assert.equal(general.includes("Pluak"), false);
+  assert.equal(sample.includes(DESCRIPTION_MARKER), false);
+  assert.match(sample, /age/i);
+  assert.match(sample, /recall/i);
+  assert.match(sample, /QQQ/);
+  assert.equal(BANNED_DESCRIPTION.test(sample) ? sample : "", "");
+  assert.ok(sample.length <= PLANT_DESCRIPTION_LIMIT);
+  const stripped = sample.replace("QQQ", "").replace(String(year), "");
+  assert.doesNotMatch(stripped, /\d/);
+  for (const made of ["Kirkland", "Douglas", "Continental"]) {
+    assert.equal(sample.toLowerCase().includes(made.toLowerCase()), false, made);
+  }
 });
 
 test("short names use only the registrant spelling", () => {
@@ -119,13 +106,17 @@ test("short names use only the registrant spelling", () => {
 });
 
 test("every plant-code title and description is unique, short, and free of banned words", () => {
+  const year = recallSinceYear(catalog.meta.recalls.source);
+  const sample = plantLeafDescription(
+    { code: "QQQ", name: DESCRIPTION_MARKER, city: DESCRIPTION_MARKER, country: DESCRIPTION_MARKER },
+    { sinceYear: year },
+  );
   const titles = new Set();
   const descriptions = new Set();
   for (const plant of catalog.plants) {
-    const recalls = plantByCode.get(plant.code).recalls.length;
     const title = plantLeafTitle(plant);
     const full = plantFullTitle(title);
-    const description = plantLeafDescription(plant, recalls);
+    const description = plantLeafDescription(plant, { sinceYear: year });
     assert.equal(titles.has(title), false, title);
     assert.equal(descriptions.has(description), false, description);
     titles.add(title);
@@ -133,14 +124,19 @@ test("every plant-code title and description is unique, short, and free of banne
     assert.ok(title.length <= plantTitlePrefixLimit(), title);
     assert.ok(title.length <= PLANT_TITLE_PREFIX_PREFERENCE, title);
     assert.ok(full.length <= PLANT_TITLE_TOTAL_LIMIT, full);
+    assert.ok(description.length >= 40, description);
     assert.ok(description.length <= 160, description);
     assert.ok(description.length <= PLANT_DESCRIPTION_LIMIT, description);
+    assert.equal(description, sample.replaceAll("QQQ", plant.code), plant.code);
     assert.ok(title.includes(plant.code), title);
     assert.match(title, /tire/, title);
-    assert.match(description, new RegExp(`^Tire DOT code ${plant.code} = `), description);
-    assert.ok(description.includes(PLANT_AGE_ACTION), plant.code);
+    assert.match(description, /age/i, description);
+    assert.match(description, /recall/i, description);
+    assert.equal(description.includes(DESCRIPTION_MARKER), false, plant.code);
     assert.equal(BANNED_PLANT_COPY.test(title) ? title : "", "");
-    assert.equal(BANNED_PLANT_COPY.test(description) ? description : "", "");
+    assert.equal(BANNED_DESCRIPTION.test(description) ? description : "", "");
+    const stripped = description.replace(plant.code, "").replace(String(year), "");
+    assert.doesNotMatch(stripped, /\d/, description);
     if (plant.city && plant.country) {
       const preferred = `DOT ${plant.code} tire plant: ${plant.city}, ${plant.country} + age check`;
       if (preferred.length <= plantTitlePrefixLimit()) assert.equal(title, preferred, plant.code);
@@ -151,14 +147,6 @@ test("every plant-code title and description is unique, short, and free of banne
     const short = registrantShortName(plant.name, plant.city);
     const allowed = nameTokens(`${plant.name} ${plant.city} ${plant.country}`);
     for (const word of nameTokens(short)) assert.equal(allowed.has(word), true, `${plant.code} ${word}`);
-    const fragment = plantRecallFragment(recalls);
-    if (recalls > 0) {
-      assert.equal(fragment, `${formatNumber(recalls)} recall ${recalls === 1 ? "filing" : "filings"} listed.`);
-      assert.ok(description.endsWith(fragment), description);
-    } else {
-      assert.equal(fragment, "");
-      assert.equal(description.includes("recall"), false, description);
-    }
   }
   assert.equal(titles.size, catalog.plants.length);
   assert.equal(descriptions.size, catalog.plants.length);
@@ -168,16 +156,19 @@ test("the searched plant codes keep a place title and an age description", () =>
   for (const code of EXAMPLES) {
     const plant = catalog.getPlant(code.toLowerCase());
     assert.equal(plant.code, code);
-    const recalls = plantByCode.get(plant.code).recalls.length;
+    const year = recallSinceYear(catalog.meta.recalls.source);
     const title = plantLeafTitle(plant);
-    const description = plantLeafDescription(plant, recalls);
+    const description = plantLeafDescription(plant, { sinceYear: year });
     assert.match(title, new RegExp(`^DOT ${code} tire`));
-    assert.match(description, new RegExp(`^Tire DOT code ${code} = `));
-    assert.ok(description.includes(plant.country), description);
-    const short = registrantShortName(plant.name, plant.city);
-    const head = description.slice(description.indexOf("= ") + 2, description.indexOf(" (NHTSA)"));
-    assert.ok(head.startsWith(short.split(" ").slice(0, 2).join(" ")) || head.startsWith(short), `${code} ${head}`);
-    if (recalls) assert.ok(description.endsWith(plantRecallFragment(recalls)), description);
+    assert.match(description, new RegExp(`plant code ${code}`));
+    assert.match(description, /age/i);
+    assert.match(description, /recall/i);
+    if (plant.city) assert.equal(description.includes(plant.city), false, description);
+    if (plant.country) assert.equal(description.includes(plant.country), false, description);
+    if (plant.city && plant.country) {
+      const preferred = `DOT ${code} tire plant: ${plant.city}, ${plant.country} + age check`;
+      if (preferred.length <= plantTitlePrefixLimit()) assert.equal(title, preferred, code);
+    }
   }
 });
 

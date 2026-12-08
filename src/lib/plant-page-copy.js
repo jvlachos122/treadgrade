@@ -3,7 +3,6 @@
 // Every word in a short name is taken from that plant's NHTSA registrant,
 // city, or country. Nothing here looks up a tire brand.
 import { decoderPath } from "./dot-reading.js";
-import { formatNumber } from "./format.js";
 import { site } from "./site.js";
 
 /** Same join Base.astro uses: `${title} · ${site.name}`. */
@@ -83,12 +82,6 @@ export function plantAgeCheckHref(code) {
   return decoderPath(String(code || "").trim());
 }
 
-export function plantRecallFragment(count) {
-  const n = Number.isInteger(count) && count > 0 ? count : 0;
-  if (!n) return "";
-  return `${formatNumber(n)} recall ${n === 1 ? "filing" : "filings"} listed.`;
-}
-
 function clean(value) {
   return String(value || "").replace(/\s+/g, " ").trim();
 }
@@ -156,49 +149,20 @@ export function registrantShortName(name, city = "") {
   return words.join(" ");
 }
 
-function shrinkName(words) {
-  if (words.length <= 1) return [];
-  const next = words.slice(0, -1);
-  return trimTrailing(next);
-}
-
-function composeDescription(code, name, places, fragment) {
-  const who = [name, ...places].filter(Boolean).join(", ");
-  const lead = who ? `Tire DOT code ${code} = ${who} (NHTSA). ${PLANT_AGE_ACTION}` : `Tire DOT code ${code} (NHTSA). ${PLANT_AGE_ACTION}`;
-  return fragment ? `${lead} ${fragment}` : lead;
-}
-
-function placeOptions(city, country) {
-  const options = [];
-  if (city && country) options.push([city, country]);
-  if (country) options.push([country]);
-  if (city) options.push([city]);
-  options.push([]);
-  return options;
-}
-
-export function plantLeafDescription(plant, recallCount = 0) {
+/**
+ * Promises the two checks this page runs. The plant name and city stay in
+ * the title. sinceYear comes from the recall file name (POST_YYYY).
+ */
+export function plantLeafDescription(plant, options = {}) {
   const code = clean(plant?.code).toUpperCase();
   if (!code) throw new Error("Plant description needs a code");
-  const city = clean(plant?.city);
-  const country = clean(plant?.country);
-  const fragment = plantRecallFragment(recallCount);
-  let words = registrantShortName(plant?.name, city).split(" ").filter(Boolean);
-  // Keep the registrant intact before giving up the city. A one-word stub
-  // such as "General" is harder to tell apart than "General Rubber, Thailand".
-  while (true) {
-    for (const places of placeOptions(city, country)) {
-      const text = composeDescription(code, words.join(" "), places, fragment);
-      if (text.length <= PLANT_DESCRIPTION_LIMIT) return text;
-    }
-    if (!words.length) break;
-    const shorter = shrinkName(words);
-    if (shorter.join(" ") === words.join(" ")) break;
-    words = shorter;
+  const year = Number.isInteger(options?.sinceYear) ? options.sinceYear : null;
+  const since = year ? ` since ${year}` : "";
+  const text = `Check the age of a tire marked with plant code ${code}, and check tire recalls filed${since} by the company registered to that code.`;
+  if (text.length > PLANT_DESCRIPTION_LIMIT) {
+    throw new Error(`Plant description for ${code} is ${text.length} characters`);
   }
-  const bare = composeDescription(code, "", [], fragment);
-  if (bare.length <= PLANT_DESCRIPTION_LIMIT) return bare;
-  throw new Error(`Plant description for ${code} is ${bare.length} characters`);
+  return text;
 }
 
 function within(text) {

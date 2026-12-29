@@ -38,39 +38,37 @@ function nameTokens(value) {
   );
 }
 
-test("a plant title names the code and the place, and stays inside the length caps", () => {
+test("a plant title names the code and promises decoding the full DOT, and stays inside the length caps", () => {
   const limit = plantTitlePrefixLimit();
   assert.ok(limit <= PLANT_TITLE_PREFIX_PREFERENCE);
   assert.equal(limit, Math.min(PLANT_TITLE_PREFIX_PREFERENCE, PLANT_TITLE_TOTAL_LIMIT - ` · ${site.name}`.length));
 
-  const preferred = plantLeafTitle({ code: "05h", city: "Zrenjanin", country: "Serbia" });
-  assert.equal(preferred, "DOT 05H tire plant: Zrenjanin, Serbia + age check");
+  const preferred = plantLeafTitle({ code: "05h", city: "Zrenjanin", country: "Serbia", name: "Example Plant" });
+  assert.equal(preferred, "DOT 05H: decode the full DOT / tire age");
   assert.equal(plantFullTitle(preferred), `${preferred} · ${site.name}`);
   assert.ok(plantFullTitle(preferred).length <= PLANT_TITLE_TOTAL_LIMIT);
+  assert.equal(preferred.includes("Zrenjanin"), false);
+  assert.equal(preferred.includes("Serbia"), false);
+  assert.equal(preferred.includes("Example Plant"), false);
 
-  assert.equal(
-    plantLeafTitle({ code: "00C", city: "", country: "China" }),
-    "DOT 00C tire code: China plant + tire age",
-  );
+  assert.equal(plantLeafTitle({ code: "00C", city: "", country: "China" }), "DOT 00C: decode the full DOT / tire age");
   assert.equal(
     plantLeafTitle({ code: "1V8", city: "Sipcot Industrialgummidipoondi Taluk Tiruvallur", country: "India" }),
-    "DOT 1V8 tire code: India plant + tire age",
+    "DOT 1V8: decode the full DOT / tire age",
   );
 
-  const bosnia = "Bosnia and Herzegovina";
-  const countryPlant = `DOT 0A9 tire code: ${bosnia} plant + tire age`;
-  const countryAge = `DOT 0A9 tire code: ${bosnia} + tire age`;
-  const bosniaTitle = plantLeafTitle({ code: "0A9", city: "Visoko", country: bosnia });
-  assert.equal(bosniaTitle, countryPlant.length <= limit ? countryPlant : countryAge);
+  const bosniaTitle = plantLeafTitle({ code: "0A9", city: "Visoko", country: "Bosnia and Herzegovina" });
+  assert.equal(bosniaTitle, "DOT 0A9: decode the full DOT / tire age");
   assert.match(bosniaTitle, /0A9/);
-  assert.match(bosniaTitle, /tire/);
+  assert.match(bosniaTitle, /decode the full DOT/i);
+  assert.match(bosniaTitle, /tire age/i);
   assert.ok(plantFullTitle(bosniaTitle).length <= PLANT_TITLE_TOTAL_LIMIT);
 
   const bare = plantLeafTitle({ code: "ZZZ", city: "", country: "" });
-  assert.equal(bare, "DOT ZZZ tire code + tire age");
+  assert.equal(bare, "DOT ZZZ: decode the full DOT / tire age");
 });
 
-test("a plant description promises the age check and the recall check", () => {
+test("a plant description promises decoding the full DOT and the recall check", () => {
   const year = recallSinceYear(catalog.meta.recalls.source);
   assert.equal(year, Number(String(catalog.meta.recalls.source).match(/POST_(\d{4})/)[1]));
   const sample = plantLeafDescription(
@@ -78,7 +76,8 @@ test("a plant description promises the age check and the recall check", () => {
     { sinceYear: year },
   );
   assert.equal(sample.includes(DESCRIPTION_MARKER), false);
-  assert.match(sample, /age/i);
+  assert.match(sample, /decode your full DOT code/i);
+  assert.match(sample, /tire age/i);
   assert.match(sample, /recall/i);
   assert.match(sample, /QQQ/);
   assert.equal(BANNED_DESCRIPTION.test(sample) ? sample : "", "");
@@ -129,21 +128,19 @@ test("every plant-code title and description is unique, short, and free of banne
     assert.ok(description.length <= PLANT_DESCRIPTION_LIMIT, description);
     assert.equal(description, sample.replaceAll("QQQ", plant.code), plant.code);
     assert.ok(title.includes(plant.code), title);
-    assert.match(title, /tire/, title);
-    assert.match(description, /age/i, description);
+    assert.match(title, /decode the full DOT/i, title);
+    assert.match(title, /tire age/i, title);
+    assert.equal(title.includes(plant.name), false, title);
+    if (plant.city && /[A-Za-z]{3,}/.test(plant.city)) assert.equal(title.includes(plant.city), false, title);
+    if (plant.country && /[A-Za-z]{3,}/.test(plant.country)) assert.equal(title.includes(plant.country), false, title);
+    assert.match(description, /decode your full DOT code/i, description);
+    assert.match(description, /tire age/i, description);
     assert.match(description, /recall/i, description);
     assert.equal(description.includes(DESCRIPTION_MARKER), false, plant.code);
     assert.equal(BANNED_PLANT_COPY.test(title) ? title : "", "");
     assert.equal(BANNED_DESCRIPTION.test(description) ? description : "", "");
     const stripped = description.replace(plant.code, "").replace(String(year), "");
     assert.doesNotMatch(stripped, /\d/, description);
-    if (plant.city && plant.country) {
-      const preferred = `DOT ${plant.code} tire plant: ${plant.city}, ${plant.country} + age check`;
-      if (preferred.length <= plantTitlePrefixLimit()) assert.equal(title, preferred, plant.code);
-      else assert.match(title, new RegExp(`^DOT ${plant.code} tire code: ${plant.country}`), title);
-    } else if (plant.country) {
-      assert.match(title, new RegExp(`^DOT ${plant.code} tire code: ${plant.country}`), title);
-    }
     const short = registrantShortName(plant.name, plant.city);
     const allowed = nameTokens(`${plant.name} ${plant.city} ${plant.country}`);
     for (const word of nameTokens(short)) assert.equal(allowed.has(word), true, `${plant.code} ${word}`);
@@ -152,23 +149,21 @@ test("every plant-code title and description is unique, short, and free of banne
   assert.equal(descriptions.size, catalog.plants.length);
 });
 
-test("the searched plant codes keep a place title and an age description", () => {
+test("the searched plant codes promise decoding the full DOT without restating the plant name", () => {
   for (const code of EXAMPLES) {
     const plant = catalog.getPlant(code.toLowerCase());
     assert.equal(plant.code, code);
     const year = recallSinceYear(catalog.meta.recalls.source);
     const title = plantLeafTitle(plant);
     const description = plantLeafDescription(plant, { sinceYear: year });
-    assert.match(title, new RegExp(`^DOT ${code} tire`));
-    assert.match(description, new RegExp(`plant code ${code}`));
-    assert.match(description, /age/i);
+    assert.equal(title, `DOT ${code}: decode the full DOT / tire age`);
+    assert.match(description, new RegExp(`plant ${code}`));
+    assert.match(description, /decode your full DOT code/i);
+    assert.match(description, /tire age/i);
     assert.match(description, /recall/i);
+    assert.equal(description.includes(plant.name), false, description);
     if (plant.city) assert.equal(description.includes(plant.city), false, description);
     if (plant.country) assert.equal(description.includes(plant.country), false, description);
-    if (plant.city && plant.country) {
-      const preferred = `DOT ${code} tire plant: ${plant.city}, ${plant.country} + age check`;
-      if (preferred.length <= plantTitlePrefixLimit()) assert.equal(title, preferred, code);
-    }
   }
 });
 
@@ -182,7 +177,9 @@ test("the age prompt uses the decoder tin parameter and adds no sitemap URL", ()
   assert.match(page, /<h1>DOT plant code <span class="code">\{plant\.code\}<\/span><\/h1>/);
   assert.match(page, /<Answer sentences=\{answers\} \/>/);
   assert.match(page, /plantAnswer\(plant\)/);
-  assert.match(page, /Check this tire's age/);
+  assert.match(page, /<PlantMiniDecoder code=\{plant\.code\} \/>/);
+  assert.ok(page.indexOf("<Answer sentences={answers} />") < page.indexOf("<SourceLine"));
+  assert.ok(page.indexOf("<SourceLine") < page.indexOf("<PlantMiniDecoder"));
   assert.match(page, /href=\{ageHref\}/);
   assert.equal(page.includes("/decoder/?"), false);
   assert.doesNotMatch(page, /\bnoindex\b/);

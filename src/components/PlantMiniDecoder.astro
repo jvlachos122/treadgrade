@@ -1,18 +1,23 @@
 ---
 import { catalog } from "../lib/catalog.js";
 import { plantDateFaq } from "../lib/plant-date-faq.js";
+import { plantTinExample } from "../lib/plant-decoder-example.js";
 
 const { code } = Astro.props;
-const faq = plantDateFaq(code);
+const plant = catalog.getPlant(String(code || "").toLowerCase());
+if (!plant) throw new Error(`Missing plant for decoder ${code}`);
+const faq = plantDateFaq(plant.code);
+const example = plantTinExample(plant, catalog.plants, new Date());
 ---
 
-<section class="plant-decoder" data-plant-decoder data-plant-code={code} data-verified={catalog.meta.verifiedAt} aria-labelledby="plant-decoder-heading">
+<section class="plant-decoder" data-plant-decoder data-plant-code={plant.code} data-verified={catalog.meta.verifiedAt} aria-labelledby="plant-decoder-heading">
   <h2 id="plant-decoder-heading"><label for="plant-dot-tin">Paste your full DOT code</label></h2>
   <form class="decoder-form" action="/decoder/" method="get">
     <input
       id="plant-dot-tin"
       name="tin"
       type="text"
+      value={plant.code}
       autocapitalize="characters"
       autocomplete="off"
       spellcheck="false"
@@ -25,16 +30,69 @@ const faq = plantDateFaq(code);
     </label>
   </form>
   <p class="small muted">
+    The box starts with plant code {plant.code}. Paste the full tire identification number to read the plant, the manufacture week and year, and the tire age.
     Example shape: DOT 05H 9T5R 2319. It is not one tire's number. Manufacturers stamp a production week, not a single day, so the age is a range.
     This site reads that week as Sunday through Saturday under <a href="https://www.ecfr.gov/current/title-49/subtitle-B/chapter-V/part-574/section-574.5">49 CFR 574.5</a>, not as an ISO week.
     Nothing you type is stored or sent.
   </p>
+  <label class="decoder-span plant-purchase">
+    Purchase or install date, optional
+    <input id="plant-purchased" type="date" data-purchased />
+  </label>
+  <p class="small">
+    A purchase date is a second age comparison. It uses the same production-week range as the full decoder. It does not replace the manufacture week.
+  </p>
   <noscript>
-    <p>Decoding what you type runs in your browser. Decode still opens the full decoder.</p>
+    <p>
+      Decoding a code you type runs in this browser. The worked example below does not. Decode still opens the full decoder with the code in the box.
+    </p>
   </noscript>
   <div data-output aria-live="polite"></div>
+  <h3 id="plant-example-heading">Worked example for plant code {plant.code}</h3>
+  <p class="small">
+    Example only: a TIN that starts with plant code {plant.code}. {example.dateNote} {example.middleNote}
+    Age is counted on {example.asOfLabel} (UTC). The box above uses the date in your browser.
+  </p>
+  <div class="table-wrap">
+    <table>
+      <caption>Example TIN starting with plant code {plant.code}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Example code</th>
+          <th scope="col">Plant reading</th>
+          <th scope="col">Example week and year</th>
+          <th scope="col">Example age on {example.asOfLabel}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <span class="code">{example.tin}</span>
+            <button type="button" class="button-ghost" data-example={example.tin}>Read example</button>
+          </td>
+          <td>
+            {example.matchNote}
+            {example.plantName ? <> {example.plantName}</> : null}
+          </td>
+          <td>
+            Example: week {example.week} of {example.year}: {example.startLabel} through {example.endLabel}.
+          </td>
+          <td>{example.ageText}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  {
+    example.warnNotes.length ? (
+      <ul class="small">
+        {example.warnNotes.map((note) => (
+          <li>{note}</li>
+        ))}
+      </ul>
+    ) : null
+  }
   <p>
-    <a data-full-decoder href={`/decoder/?tin=${code}`}>Full decoder</a>
+    <a data-full-decoder href={`/decoder/?tin=${plant.code}`}>Full decoder</a>
     {" · "}
     <a href="/guides/tire-age/">How old is too old</a>
   </p>

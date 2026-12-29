@@ -15,7 +15,9 @@ import {
 import { buildAgeReminderIcs, reminderWeeks } from "../src/lib/dot-ics.js";
 import { decoderPath, plantMatchParts, samePlantHref } from "../src/lib/dot-reading.js";
 import { plantDateFaq } from "../src/lib/plant-date-faq.js";
+import { PLANT_EXAMPLE_DATE, plantExampleTin, plantTinExample } from "../src/lib/plant-decoder-example.js";
 import { plantByCode, plantJsonLd } from "../src/lib/plant-hubs.js";
+import { indexablePathSet } from "../src/lib/sitemap.js";
 import { ageBetween, decodeTin, indexPlants, nhtsaWeekRange } from "../src/lib/tin.js";
 import { BANNED_AGE_VERDICT } from "../src/lib/tire-age.js";
 
@@ -77,7 +79,13 @@ test("the plant widget and the decoder share one parser", () => {
     assert.match(source, /from "\.\.\/lib\/tin\.js"/);
     assert.match(source, /import \{[^}]*candidateAgeCopy[^}]*\} from "\.\.\/lib\/dot-age\.js"/);
   }
+  assert.match(widget, /purchaseNote/);
+  assert.match(widget, /data-purchased|purchaseInput/);
   assert.match(component, /initPlantDecoder/);
+  assert.match(component, /value=\{plant\.code\}/);
+  assert.match(component, /plantTinExample/);
+  assert.match(component, /data-purchased/);
+  assert.match(component, /Example only/);
   assert.doesNotMatch(widget, /\bfetch\s*\(/);
   assert.doesNotMatch(widget, /XMLHttpRequest|sendBeacon|WebSocket|localStorage|sessionStorage|indexedDB|import\s*\(/);
   assert.doesNotMatch(component, /\bfetch\s*\(|XMLHttpRequest|sendBeacon/);
@@ -300,8 +308,9 @@ test("every plant page includes the mini decoder and a visible date question", (
   assert.match(page, /<PlantMiniDecoder code=\{plant\.code\} \/>/);
   assert.match(page, /catalog\.plants\.map\(\(plant\) => \(\{ params: \{ code: plant\.slug \} \}\)\)/);
   assert.match(widget, /data-plant-decoder/);
-  assert.match(widget, /data-plant-code=\{code\}/);
+  assert.match(widget, /data-plant-code=\{plant\.code\}/);
   assert.match(widget, /Paste your full DOT code/);
+  assert.match(widget, /value=\{plant\.code\}/);
   assert.match(widget, /DOT 05H 9T5R 2319/);
   assert.match(widget, /production week/);
   assert.match(widget, /ISO week/);
@@ -309,7 +318,15 @@ test("every plant page includes the mini decoder and a visible date question", (
   assert.match(widget, /data-full-decoder/);
   assert.match(widget, /data-output/);
   assert.match(widget, /plantDateFaq/);
+  assert.match(widget, /plantTinExample/);
+  assert.match(widget, /<noscript>/);
+  assert.match(widget, /example\.dateNote/);
+  assert.match(widget, /Example only/);
+  assert.match(widget, /<caption>Example TIN starting with plant code/);
+  assert.match(widget, /data-purchased/);
   assert.match(widget, /\/guides\/tire-age\//);
+  assert.ok(page.indexOf("<Answer sentences={answers} />") < page.indexOf("<SourceLine"));
+  assert.ok(page.indexOf("<SourceLine") < page.indexOf("<PlantMiniDecoder"));
   assert.doesNotMatch(`${widget}\n${page}`, /amazon|awin|astroai|affiliate/i);
 
   assert.match(decoderPage, /id="purchased"/);
@@ -329,6 +346,7 @@ test("every plant page includes the mini decoder and a visible date question", (
     "src/lib/dot-reading.js",
     "src/lib/plant-date-faq.js",
     "src/lib/decoder-plants.js",
+    "src/lib/plant-decoder-example.js",
     "src/components/PlantMiniDecoder.astro",
     "src/scripts/plant-decoder.js",
   ].map((file) => readFileSync(file, "utf8")).join("\n");
@@ -348,4 +366,39 @@ test("every plant page includes the mini decoder and a visible date question", (
     assert.equal(nodes.at(-1)["@type"], "Article");
     assert.equal(nodes.at(-1).headline, `How to find plant code ${plant.code} on a tire`);
   }
+});
+
+test("each plant page example uses the shared decoder and stays off the sitemap as a new URL", () => {
+  const helper = readFileSync("src/lib/plant-decoder-example.js", "utf8");
+  const widget = readFileSync("src/components/PlantMiniDecoder.astro", "utf8");
+  const script = readFileSync("src/scripts/plant-decoder.js", "utf8");
+  assert.match(helper, /import \{ decodeTin, indexPlants \} from "\.\/tin\.js"/);
+  assert.match(helper, /decodeTin\(/);
+  assert.match(script, /decodeTin\(/);
+  assert.match(script, /candidateAgeCopy\(/);
+  assert.match(widget, /value=\{plant\.code\}/);
+  assert.doesNotMatch(helper, /\bfetch\s*\(/);
+
+  const paths = indexablePathSet();
+  const before = paths.size;
+  const fixedNow = new Date(Date.UTC(2026, 10, 10));
+  assert.ok(catalog.plants.length > 0);
+  for (const plant of catalog.plants) {
+    const example = plantTinExample(plant, catalog.plants, fixedNow);
+    const decoded = decodeTin(plantExampleTin(plant.code), fullIndex, fixedNow);
+    assert.equal(example.tin, plantExampleTin(plant.code), plant.code);
+    assert.equal(example.tin.includes(plant.code), true, plant.code);
+    assert.equal(example.week, decoded.date.candidates[0].week, plant.code);
+    assert.equal(example.year, decoded.date.candidates[0].year, plant.code);
+    assert.equal(example.week, Number(PLANT_EXAMPLE_DATE.slice(0, 2)), plant.code);
+    assert.equal(example.year, 2000 + Number(PLANT_EXAMPLE_DATE.slice(2)), plant.code);
+    assert.match(example.dateNote, /example date/);
+    assert.match(example.dateNote, /not a tire from this plant/);
+    assert.equal(paths.has(plant.url), true, plant.url);
+    assert.equal(example.matched, decoded.matches.some((item) => item.code === plant.code), plant.code);
+    const live = candidateAgeCopy(decoded.date.candidates[0], fixedNow);
+    assert.equal(example.ageText, live[1], plant.code);
+  }
+  assert.equal(indexablePathSet().size, before);
+  assert.equal([...paths].some((path) => path.includes("?")), false);
 });

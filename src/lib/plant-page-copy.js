@@ -150,15 +150,16 @@ export function registrantShortName(name, city = "") {
 }
 
 /**
- * Promises the two checks this page runs. The plant name and city stay in
- * the title. sinceYear comes from the recall file name (POST_YYYY).
+ * Promises decoding the full DOT code on this plant page. The plant name
+ * stays out of the description. sinceYear comes from the recall file name
+ * (POST_YYYY).
  */
 export function plantLeafDescription(plant, options = {}) {
   const code = clean(plant?.code).toUpperCase();
   if (!code) throw new Error("Plant description needs a code");
   const year = Number.isInteger(options?.sinceYear) ? options.sinceYear : null;
   const since = year ? ` since ${year}` : "";
-  const text = `Check the age of a tire marked with plant code ${code}, and check tire recalls filed${since} by the company registered to that code.`;
+  const text = `Decode your full DOT code for plant ${code}: plant, week, year, and tire age. Recalls filed${since} by that registered company are listed here.`;
   if (text.length > PLANT_DESCRIPTION_LIMIT) {
     throw new Error(`Plant description for ${code} is ${text.length} characters`);
   }
@@ -170,25 +171,17 @@ function within(text) {
 }
 
 /**
- * "DOT 05H tire plant: City, Country + age check" when it fits.
- * Otherwise "DOT 05H tire code: Country plant + tire age", then a shorter
- * line that still names the code and says tire. Fields that are blank
- * on the plant record are left out.
+ * Plant-page titles promise decoding the full DOT code and tire age.
+ * The plant name, city, and country stay on the page, not in the title.
  */
 export function plantLeafTitle(plant) {
   const code = clean(plant?.code).toUpperCase();
   if (!code) throw new Error("Plant title needs a code");
-  const city = clean(plant?.city);
-  const country = clean(plant?.country);
-  const preferred = city && country ? within(`DOT ${code} tire plant: ${city}, ${country} + age check`) : "";
+  const preferred = within(`DOT ${code}: decode the full DOT / tire age`);
   if (preferred) return preferred;
-  const countryPlant = country ? within(`DOT ${code} tire code: ${country} plant + tire age`) : "";
-  if (countryPlant) return countryPlant;
-  const countryAge = country ? within(`DOT ${code} tire code: ${country} + tire age`) : "";
-  if (countryAge) return countryAge;
-  const cityOnly = city ? within(`DOT ${code} tire plant: ${city} + age check`) : "";
-  if (cityOnly) return cityOnly;
-  const bare = `DOT ${code} tire code + tire age`;
+  const shorter = within(`DOT ${code}: decode full DOT, tire age`);
+  if (shorter) return shorter;
+  const bare = `DOT ${code} decode full DOT`;
   if (bare.length <= plantTitlePrefixLimit()) return bare;
   throw new Error(`Plant title for ${code} is ${bare.length} characters`);
 }

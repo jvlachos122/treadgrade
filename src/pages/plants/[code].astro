@@ -72,10 +72,8 @@ const verified = formatVerified(catalog.meta.verifiedAt);
   <div class="wrap">
     <h1>DOT plant code <span class="code">{plant.code}</span></h1>
     <Answer sentences={answers} />
-    <p class="plant-age-prompt">
-      <a href={ageHref}>Check this tire's age</a>.
-    </p>
     <SourceLine sources={sourceEntries(catalog.meta, sourceKinds)} />
+    <PlantMiniDecoder code={plant.code} />
     <h2>{PLANT_RECALL_HEADING}</h2>
     <p>
       {facts.countSentence}
@@ -127,7 +125,6 @@ const verified = formatVerified(catalog.meta.verifiedAt);
       {PLANT_RECALLS_LINK_LEAD} <a href={PLANT_RECALLS_HREF}>{PLANT_RECALLS_LINK}</a> {PLANT_RECALLS_LINK_TAIL}{" "}
       <a href={ageHref}>{PLANT_DECODER_LINK}</a> {PLANT_DECODER_MIDDLE} {plant.code}. {PLANT_DECODER_TAIL}
     </p>
-    <PlantMiniDecoder code={plant.code} />
     <SourcedLine>
       The name, address, and status below are the NHTSA plant record for {plant.code}, verified {verified} (UTC).
     </SourcedLine>

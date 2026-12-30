@@ -1,7 +1,7 @@
 import { packedBrandLinks } from "virtual:brand-plant-links";
 import { packedPlantCodes } from "virtual:decoder-plant-codes";
 import { plantsIndexFromPacked } from "../lib/decoder-plants.js";
-import { candidateAgeCopy } from "../lib/dot-age.js";
+import { candidateAgeCopy, purchaseNote } from "../lib/dot-age.js";
 import { decoderPath, plantMatchParts, samePlantHref } from "../lib/dot-reading.js";
 import { formatUtcDate, formatUtcDay } from "../lib/format.js";
 import { plantQueryResult, unpackBrandLinks } from "../lib/plant-query.js";
@@ -46,6 +46,7 @@ export function initPlantDecoder(root) {
   const form = root.querySelector("form");
   const input = form.elements.namedItem("tin");
   const triangleInput = form.elements.namedItem("triangle");
+  const purchaseInput = root.querySelector("[data-purchased]");
   const output = root.querySelector("[data-output]");
   const full = root.querySelector("[data-full-decoder]");
   const baseHref = full?.getAttribute("href") || decoderPath(pageCode);
@@ -53,6 +54,7 @@ export function initPlantDecoder(root) {
   function render(value) {
     const now = new Date();
     const triangle = Boolean(triangleInput?.checked);
+    const purchase = purchaseInput ? purchaseInput.value : "";
     const read = plantQueryResult(value, plants, brandLinks, root.dataset.verified || "");
     if (read.mode !== "tin") {
       output.replaceChildren();
@@ -84,11 +86,13 @@ export function initPlantDecoder(root) {
     if (!result.date) output.append(paragraph("No manufacture week was read."));
     else {
       for (const candidate of result.date.candidates) {
-        for (const sentence of candidateAgeCopy(candidate, now, "", formatUtcDay, formatUtcDate)) {
+        for (const sentence of candidateAgeCopy(candidate, now, purchase, formatUtcDay, formatUtcDate)) {
           output.append(paragraph(sentence));
         }
       }
     }
+    const invalidPurchase = purchaseNote(purchase);
+    if (invalidPurchase) output.append(paragraph(invalidPurchase));
     for (const note of result.notes) {
       if (note.level === "error") output.append(paragraph(note.text));
     }
@@ -98,4 +102,16 @@ export function initPlantDecoder(root) {
     event.preventDefault();
     render(input.value);
   });
+  if (purchaseInput) {
+    purchaseInput.addEventListener("change", () => {
+      if (String(input.value || "").trim()) render(input.value);
+    });
+  }
+  for (const button of root.querySelectorAll("[data-example]")) {
+    button.addEventListener("click", () => {
+      input.value = button.dataset.example;
+      if (triangleInput) triangleInput.checked = false;
+      render(input.value);
+    });
+  }
 }

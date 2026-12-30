@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { catalog } from "../src/lib/catalog.js";
 import { formatNumber } from "../src/lib/format.js";
 import { countryHubs, manufacturerGroups, plantByCode } from "../src/lib/plant-hubs.js";
+import { MANUFACTURER_GROUP_DEFS } from "../src/lib/plant-groups.js";
 import { companyCore } from "../src/lib/recalls.js";
 import {
   GROUP_LINE_CAP,
@@ -89,13 +90,44 @@ test("leaf templates keep one sourced line and the removed caveats stay on the m
 });
 
 test("thin plant groups are enriched from committed rows and none are dropped", () => {
+  const expectedGroups = [
+    ...catalog.countries.map((country) => ({
+      url: country.url,
+      plants: catalog.plants.filter((plant) => plant.countryKey === country.key),
+    })),
+    ...MANUFACTURER_GROUP_DEFS.map((def) => ({
+      url: `/plants/manufacturer/${def.id}/`,
+      plants: catalog.plants.filter((plant) => def.matches(plant.name)),
+    })),
+  ];
   const groups = [
     ...countryHubs.map((country) => ({ url: country.url, plants: country.plants })),
     ...manufacturerGroups.map((group) => ({ url: group.url, plants: group.plants })),
   ];
-  assert.equal(groups.length, 78);
+  assert.equal(countryHubs.length, catalog.countries.length);
+  assert.equal(manufacturerGroups.length, MANUFACTURER_GROUP_DEFS.length);
+  assert.equal(groups.length, expectedGroups.length);
+  assert.deepEqual(
+    groups.map((group) => group.url).sort(),
+    expectedGroups.map((group) => group.url).sort(),
+  );
+  const expectedByUrl = new Map(expectedGroups.map((group) => [group.url, group]));
+  for (const group of groups) {
+    const expected = expectedByUrl.get(group.url);
+    assert.ok(expected, group.url);
+    assert.deepEqual(
+      group.plants.map((plant) => plant.code).sort((a, b) => a.localeCompare(b)),
+      expected.plants.map((plant) => plant.code).sort((a, b) => a.localeCompare(b)),
+      group.url,
+    );
+  }
   const thin = groups.filter((group) => group.plants.length <= THIN_GROUP_MAX);
-  assert.equal(thin.length, 32);
+  const expectedThin = expectedGroups.filter((group) => group.plants.length <= THIN_GROUP_MAX);
+  assert.equal(thin.length, expectedThin.length);
+  assert.deepEqual(
+    thin.map((group) => group.url).sort(),
+    expectedThin.map((group) => group.url).sort(),
+  );
   assert.equal(THIN_GROUP_MAX, 2);
   const index = liveGroupIndex();
   for (const group of thin) {
@@ -128,6 +160,8 @@ test("thin plant groups are enriched from committed rows and none are dropped", 
       }
     }
   }
-  const again = describeGroup(thin[0].plants, index);
-  assert.deepEqual(groupDetailRecord(again), groupDetailRecord(liveGroupDetail(thin[0].plants)));
+  if (thin.length) {
+    const again = describeGroup(thin[0].plants, index);
+    assert.deepEqual(groupDetailRecord(again), groupDetailRecord(liveGroupDetail(thin[0].plants)));
+  }
 });
